@@ -45,6 +45,9 @@ export {
 } from './config-writer';
 export type { InstallLocation } from './config-writer';
 
+/** nonbiri-ya fork: the installer does not put the upstream npm package on PATH. */
+const FORK_SKIP_GLOBAL_NPM_INSTALL = true;
+
 // Dynamic import helper — tsc compiles import() to require() in CJS mode,
 // which fails for ESM-only packages. This bypasses the transformation.
 // eslint-disable-next-line @typescript-eslint/no-implied-eval
@@ -106,7 +109,8 @@ export async function runInstallerWithOptions(opts: RunInstallerOptions): Promis
 
   // Step 2: install the codegraph npm package on PATH (always offered;
   // matches existing behavior). Skipped when --yes (assume present).
-  if (!useDefaults) {
+  // nonbiri-ya fork: never offer `npm install -g` — it would put the unaudited upstream package on PATH.
+  if (!useDefaults && !FORK_SKIP_GLOBAL_NPM_INSTALL) {
     const shouldInstallGlobally = await clack.confirm({
       message: 'Install the codegraph CLI on your PATH? (Required so agents can launch the MCP server)',
       initialValue: true,

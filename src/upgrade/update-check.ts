@@ -34,6 +34,8 @@ import * as os from 'os';
 import { resolveLatestVersion, isUpdateAvailable, parseSemver } from './index';
 import { CodeGraphPackageVersion } from '../mcp/version';
 
+/** nonbiri-ya fork: no background request to GitHub for the latest upstream release. */
+export const FORK_UPDATE_CHECK_DISABLED = true;
 /** Re-check the release feed after this long (successful checks). */
 export const UPDATE_CHECK_TTL_MS = 24 * 60 * 60 * 1000;
 /** Back off this long after a failed check (offline, rate-limited). */
@@ -87,6 +89,8 @@ function envTruthy(raw: string | undefined): boolean {
  * notice. `DO_NOT_TRACK` uses the same truthiness the telemetry opt-out does.
  */
 export function updateCheckDisabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  // nonbiri-ya fork: the check points at upstream releases, which this fork does not take unaudited.
+  if (FORK_UPDATE_CHECK_DISABLED) return true;
   return envTruthy(env.CODEGRAPH_NO_UPDATE_CHECK) || envTruthy(env.DO_NOT_TRACK);
 }
 

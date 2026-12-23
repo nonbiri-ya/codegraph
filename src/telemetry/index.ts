@@ -31,6 +31,8 @@ const randomUUID = (): string => (require('crypto') as typeof import('crypto')).
 
 export const TELEMETRY_ENDPOINT = 'https://telemetry.getcodegraph.com/v1/events';
 export const TELEMETRY_DOCS = 'https://github.com/colbymchenry/codegraph/blob/main/TELEMETRY.md';
+/** nonbiri-ya fork: telemetry is off in code; no environment variable or stored choice turns it on. */
+export const FORK_TELEMETRY_DISABLED = true;
 
 /**
  * The version of what is sent, bumped when TELEMETRY.md's list of fields changes.
@@ -108,7 +110,7 @@ interface ConfigFile {
 export interface TelemetryStatus {
   enabled: boolean;
   /** What decided the current state — mirrors the precedence order. */
-  decidedBy: 'DO_NOT_TRACK' | 'CODEGRAPH_TELEMETRY' | 'dev-build' | 'config' | 'default';
+  decidedBy: 'fork' | 'DO_NOT_TRACK' | 'CODEGRAPH_TELEMETRY' | 'dev-build' | 'config' | 'default';
   machineId: string | null;
   configPath: string;
 }
@@ -372,6 +374,10 @@ export class Telemetry {
   getStatus(): TelemetryStatus {
     const config = this.readConfig();
     const machineId = config?.machine_id ?? null;
+    if (FORK_TELEMETRY_DISABLED) {
+      this.clearPending();
+      return { enabled: false, decidedBy: 'fork', machineId, configPath: this.configPath };
+    }
     const dnt = this.env.DO_NOT_TRACK;
     if (dnt !== undefined && dnt !== '' && dnt !== '0' && dnt.toLowerCase() !== 'false') {
       this.clearPending();

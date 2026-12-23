@@ -1,0 +1,4 @@
+# nonbiri-ya fork: pinned toolchain for building from source (Node 25+ is refused by src/bin/node-version-check.ts).
+[tools]
+node = "24.24.0"
+rust = "1.100.1"

@@ -3425,7 +3425,9 @@ program
         success('Telemetry disabled. Buffered, unsent data was deleted.');
       }
       const effective = t.getStatus();
-      if (effective.decidedBy === 'DO_NOT_TRACK' || effective.decidedBy === 'CODEGRAPH_TELEMETRY') {
+      if (effective.decidedBy === 'fork') {
+        warn('This fork disables telemetry in code: nothing is recorded or sent, whatever is saved here.');
+      } else if (effective.decidedBy === 'DO_NOT_TRACK' || effective.decidedBy === 'CODEGRAPH_TELEMETRY') {
         warn(
           `The ${effective.decidedBy} environment variable overrides this choice — ` +
           `effective state right now: ${effective.enabled ? 'enabled' : 'disabled'}.`
@@ -3446,6 +3448,7 @@ program
 
     const s = t.getStatus();
     const decidedBy: Record<typeof s.decidedBy, string> = {
+      fork: 'nonbiri-ya fork: telemetry is disabled in code',
       DO_NOT_TRACK: 'DO_NOT_TRACK environment variable',
       CODEGRAPH_TELEMETRY: 'CODEGRAPH_TELEMETRY environment variable',
       'dev-build': 'development build: a source checkout sends nothing',
@@ -3457,6 +3460,9 @@ program
     console.log(`Config:     ${s.configPath}`);
     console.log(chalk.dim(`\nExactly what is collected (and never collected): ${TELEMETRY_DOCS}\n`));
   });
+
+/** nonbiri-ya fork: upgrade would fetch and run an unaudited upstream release (install.sh / npm). */
+const FORK_UPGRADE_DISABLED = true;
 
 /**
  * codegraph upgrade [version]
@@ -3471,6 +3477,10 @@ program
   .option('--check', 'Check whether an update is available without installing')
   .option('-f, --force', 'Reinstall even if already on the target version')
   .action(async (versionArg: string | undefined, options: { check?: boolean; force?: boolean }) => {
+    if (FORK_UPGRADE_DISABLED) {
+      error('This fork does not self-upgrade. Rebuild from an audited source checkout instead.');
+      process.exit(1);
+    }
     const up = await import('../upgrade');
     const method = up.detectInstallMethod({
       filename: __filename,
